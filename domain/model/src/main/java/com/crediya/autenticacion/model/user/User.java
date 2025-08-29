@@ -13,11 +13,12 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder(toBuilder = true)
 public class User {
-    private String nombres;
-    private String apellidos;
-    private String fechaNacimiento;
-    private String direccion;
+    private Long idUsuario;
+    private String nombre;
+    private String apellido;
+    private String email;
+    private String documentoIdentidad;
     private String telefono;
-    private String correoElectronico;
+    private Long idRol;
     private BigDecimal salarioBase;
 }
