@@ -1,7 +1,7 @@
 package com.crediya.autenticacion.usecase.user;
 
-import lombok.RequiredArgsConstructor;
+import com.crediya.autenticacion.model.user.User;
 
-@RequiredArgsConstructor
-public class UserUseCase {
+public interface UserUseCase {
+    User registerUser(User user);
 }
