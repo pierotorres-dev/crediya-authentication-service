@@ -2,18 +2,19 @@ package com.crediya.autenticacion.jpa.helper;
 
 import com.crediya.autenticacion.jpa.JPARepository;
 import com.crediya.autenticacion.jpa.JPARepositoryAdapter;
+import com.crediya.autenticacion.jpa.entity.UserEntity;
+import com.crediya.autenticacion.model.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.reactivecommons.utils.ObjectMapper;
-import org.springframework.data.domain.Example;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 class AdapterOperationsTest {
@@ -29,70 +30,111 @@ class AdapterOperationsTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-
-        when(objectMapper.map("value", Object.class)).thenReturn("value");
-
         adapter = new JPARepositoryAdapter(repository, objectMapper);
     }
 
     @Test
     void testSave() {
+        // Given
+        User user = User.builder()
+                .nombre("Test")
+                .apellido("User")
+                .email("test@test.com")
+                .salarioBase(new BigDecimal("1000000"))
+                .build();
+        
+        UserEntity userEntity = UserEntity.builder()
+                .nombre("Test")
+                .apellido("User")
+                .email("test@test.com")
+                .salarioBase(new BigDecimal("1000000"))
+                .idUsuario(1L)
+                .build();
 
-        Object objectValue = "value";
+        when(objectMapper.map(user, UserEntity.class)).thenReturn(userEntity);
+        when(repository.save(userEntity)).thenReturn(userEntity);
+        when(objectMapper.map(userEntity, User.class)).thenReturn(user.toBuilder().idUsuario(1L).build());
 
-        when(repository.save(objectValue)).thenReturn(objectValue);
+        // When
+        User result = adapter.saveUser(user);
 
-        Object result = adapter.save(objectValue);
-
-        assertEquals(result, objectValue);
+        // Then
+        assertEquals("Test", result.getNombre());
+        assertEquals("test@test.com", result.getEmail());
+        assertEquals(1L, result.getIdUsuario());
     }
 
     @Test
-    void testSaveAllEntities() {
+    void testExistsByEmail() {
+        // Given
+        String email = "test@test.com";
+        when(repository.existsByEmail(email)).thenReturn(true);
 
-        List<Object> objectValues = List.of("value", "value");
+        // When
+        boolean result = adapter.existsByEmail(email);
 
-        when(repository.saveAll(objectValues)).thenReturn(objectValues);
-
-        Object result = adapter.saveAllEntities(objectValues);
-
-        assertEquals(result, objectValues);
+        // Then
+        assertEquals(true, result);
     }
 
     @Test
-    void testFindById() {
+    void testGetUserByEmail() {
+        // Given
+        String email = "test@test.com";
+        UserEntity userEntity = UserEntity.builder()
+                .nombre("Test")
+                .apellido("User")
+                .email(email)
+                .salarioBase(new BigDecimal("1000000"))
+                .idUsuario(1L)
+                .build();
+        
+        User expectedUser = User.builder()
+                .nombre("Test")
+                .apellido("User")
+                .email(email)
+                .salarioBase(new BigDecimal("1000000"))
+                .idUsuario(1L)
+                .build();
 
-        Object objectValue = "value";
+        when(repository.findByEmail(email)).thenReturn(userEntity);
+        when(objectMapper.map(userEntity, User.class)).thenReturn(expectedUser);
 
-        when(repository.findById("id")).thenReturn(Optional.of(objectValue));
+        // When
+        Optional<User> result = adapter.getUserByEmail(email);
 
-        Object result = adapter.findById("id");
-
-        assertEquals(result, objectValue);
+        // Then
+        assertEquals(true, result.isPresent());
+        assertEquals(email, result.get().getEmail());
     }
 
     @Test
-    void testFindAll() {
+    void testGetAllUsers() {
+        // Given
+        UserEntity userEntity = UserEntity.builder()
+                .nombre("Test")
+                .apellido("User")
+                .email("test@test.com")
+                .salarioBase(new BigDecimal("1000000"))
+                .idUsuario(1L)
+                .build();
+        
+        User expectedUser = User.builder()
+                .nombre("Test")
+                .apellido("User")
+                .email("test@test.com")
+                .salarioBase(new BigDecimal("1000000"))
+                .idUsuario(1L)
+                .build();
 
-        List<Object> objectValues = List.of("value", "value");
+        when(repository.findAll()).thenReturn(List.of(userEntity));
+        when(objectMapper.map(userEntity, User.class)).thenReturn(expectedUser);
 
-        when(repository.findAll()).thenReturn(objectValues);
+        // When
+        List<User> result = adapter.getAllUsers();
 
-        Object result = adapter.findAll();
-
-        assertEquals(result, objectValues);
-    }
-
-    @Test
-    void testFindByExample() {
-
-        Object objectValue = "value";
-        List<Object> objectValues = List.of(objectValue, objectValue);
-
-        when(repository.findAll(any(Example.class))).thenReturn(objectValues);
-
-        Object result = adapter.findByExample(objectValue);
-
-        assertEquals(result, objectValues);
+        // Then
+        assertEquals(1, result.size());
+        assertEquals("test@test.com", result.get(0).getEmail());
     }
 }
